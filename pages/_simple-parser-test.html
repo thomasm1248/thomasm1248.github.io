@@ -1,0 +1,78 @@
+<!-- Scripts -->
+<script src='../tame.js'></script>
+<script>(async () => {
+  // Load modules
+  const {
+    global,
+    storage,
+    parser,
+  } = await t.requireModulesAsync({
+    global: 'global',
+    storage: 'js/system/storage',
+    parser: 'js/naturalLang/parser',
+  });
+
+  const {
+    data,
+    save: saveData,
+  } = storage.open({
+    name: 'simple-parser-test',
+    seed: {
+      code: '',
+    },
+  });
+
+  const {
+    root,
+    refs: {
+      inputBox,
+      parseButton,
+      outputBox,
+    },
+  } = t.createComponent(`
+    <div>
+      <textarea data-ref='inputBox'></textarea>
+      <button data-ref='parseButton'>Parse</button>
+      <textarea data-ref='outputBox'></textarea>
+    </div>
+  `);
+  document.body.appendChild(root);
+  inputBox.value = data.code;
+
+  parseButton.onclick = () => {
+    const code = inputBox.value;
+    data.code = code;
+    saveData();
+    outputBox.value = process(code);
+  };
+
+  function process(code) {
+    return serialize(parse(code));
+  }
+
+  function parse(code) {
+    return parser.parse(code);
+  }
+
+  function serialize(x) {
+    return JSON.stringify(x, space=4);
+  }
+  
+})();</script>
+
+
+
+<!-- Style -->
+<style>
+
+textarea {
+  display: block;
+  width: 20rem;
+  height: 20rem;
+}
+
+button {
+  display: block;
+}
+
+</style>
