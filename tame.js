@@ -100,12 +100,7 @@ const t = (function() {
     }
   }
 
-  const isShape = (value, shape, path) => {
-    // shape(value, spec) => undefined
-    // Parameter 'path' is for internal use.
-    // If the value does not match the shape specified
-    // by spec, an error message is returned, otherwise,
-    // null is returned.
+  const isNotShape = (value, shape, path) => {
     if(path === undefined)
       path = 'x';
     if(shape === 'any')
@@ -114,8 +109,8 @@ const t = (function() {
       if(typeof value !== shape)
         return `Expected ${path} to be '${shape}', but it was '${typeof value}'.`;
     } else if(typeof shape === 'function') {
-      const result = isShape(value);
-      if(result === null) return null;
+      const result = shape(value);
+      if(!result) return null;
       else return `${path} failed a custom shape check: ${result}`;
     } else if(typeof shape === 'object') {
       if(Array.isArray(shape)) {
@@ -125,7 +120,7 @@ const t = (function() {
         if(!Array.isArray(value))
           return `Expected ${path} to be a list.`;
         for(var i = 0; i < value.length; i++) {
-          const result = isShape(value[i], contentsShape, `${path}[${i}]`);
+          const result = isNotShape(value[i], contentsShape, `${path}[${i}]`);
           if(result) return result;
         }
         return null;
@@ -134,7 +129,7 @@ const t = (function() {
         if(typeof value !== 'object')
           return `Expected ${path} to be an object, but it was a '${typeof value}'.`;
         for(const key in shape) {
-          const result = isShape(value[key], shape[key], path + '.' + key);
+          const result = isNotShape(value[key], shape[key], path + '.' + key);
           if(result) return result;
         }
         return null;
@@ -146,7 +141,7 @@ const t = (function() {
   }
 
   const shape = (value, shape) => {
-    const result = isShape(value, shape);
+    const result = isNotShape(value, shape);
     if(result) {
       warn(
         'Expected shape:', shape,
@@ -478,7 +473,7 @@ const t = (function() {
     log,
     warn,
     assert,
-    isShape,
+    isNotShape,
     shape,
     freeze,
     mutable,
