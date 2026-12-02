@@ -1,0 +1,193 @@
+<!-- Planning (from AI):
+
+- Dynamic timeline of events that maintains ambiguity
+- Parallel simulations of time that propagate probabilities
+- Ability to query the system
+- Guided process for exploring future alternatives
+- Recording of my guesses about how things will go, with their probabilities
+- Compilation of those guesses into a model of the future
+- Ability to keep adjusting the model as I learn new things
+- Support for more strategic decision-making
+- Forecasting of my life, including family interactions and some world events at a limited level
+- Running about 1000 simulations through the network and comparing them, instead of propagating probability distributions analytically
+- A sane way to manage all information (assumptions, guesses, estimates, etc.) and keep it straight
+- A way to determine which areas of the simulation I haven't really thought about
+- A way to run the simulation
+- Monte Carlo exploration of the solution space, possibly to automatically identify holes in the simulation
+- Handling of short and long time spans at once, possibly by hopping to the next scheduled event instead of using fixed time increments
+- Sensitivity analysis, to show which parts of the model need clearer simulation or more research
+- Handling of vague time versus specific time
+- Handling of location
+- One model/system/strategy that can handle all kinds of things at once
+- Calibration of my probability estimates
+
+-->
+<!-- Scripts -->
+<script src='../tame.js'></script>
+<script>(async () => {
+  // Load modules
+  const {
+    global,
+  } = await t.requireModulesAsync({
+    global: 'global',
+  });
+
+  // Util
+
+  const Dict = (Type, typeName) =>
+    value => {
+      if(t.isNotShape(value, Type))
+        return `Value must be a dictionary of ${typeName}s.`;
+      for(const key in value)
+        if(t.isNotShape(value[key], Type))
+          return `[${key}] must be a ${typeName}.`;
+    };
+
+  function withoutKey(obj, key) {
+    obj = { ...obj };
+    delete obj[key];
+    return obj;
+  }
+
+  const s2ms = 1000;
+  const m2ms = 60 * s2ms;
+  const hr2ms = 60 * m2ms;
+  const d2ms = 24 * hr2ms;
+  const y2ms = 365 * d2ms;
+
+  // Core
+
+  const Event = t.freeze({
+    time: 'number',
+    effect: 'function',
+  });
+
+  function simulate(initialState, initialSchedule, isDone, State) {
+    t.shape(initialSchedule, [Event]);
+    t.shape(initialState, State);
+    let state = t.freeze(initialState);
+    const schedule = [...initialSchedule];
+    schedule.forEach(event => t.freeze(event));
+    schedule.sort(e => e.time);
+    let currentTime = null;
+    while(!isDone(state)) {
+      const nextEvent = schedule.shift();
+      currentTime = nextEvent.time;
+      const {
+        newState,
+        newEvents,
+      } = nextEvent.effect(state);
+      t.shape(newEvents, [Event]);
+      t.shape(newState, State);
+      state = t.freeze(newState);
+      t.freeze(newEvents);
+      schedule.push(...newEvents);
+      schedule.sort(e => e.time);
+    }
+    return {
+      endState: state,
+      endTime: currentTime,
+    };
+  }
+
+  // Tools
+
+  const World = t.freeze({
+    iAm: 'string',
+    entities: Dict({}, 'entity'),
+  });
+
+  function untilMyDeath(world) {
+    return !world.entities[world.iAm];
+  }
+
+  function combineDecisionsWithBase(base, decisions) {
+    if(decisions)
+      t.warn('decisions ignored');
+    return base;
+  }
+
+  function merge(...states) {
+    let world = {
+      entities: {},
+    };
+    const schedule = [];
+    states.forEach(state => {
+      world = {
+        ...world, ...state.world,
+        entities: {
+          ...world.entities,
+          ...state.world.entities,
+        },
+      };
+      schedule.push(...state.schedule);
+    });
+    return {
+      world,
+      schedule,
+    };
+  }
+
+  function myself(name) {
+    return {
+      world: {
+        iAm: name,
+        entities: {
+          [name]: {
+            name,
+            type: 'person',
+          },
+        },
+      },
+      schedule: [
+        {
+          time: Date.now() + 80 * y2ms,
+          effect: world => {
+            return {
+              newState: {
+                ...world,
+                entities: withoutKey(world.entities, name),
+              },
+              newEvents: [],
+            };
+          },
+        },
+      ],
+    };
+  }
+
+  // API
+
+  function sample(baseCode, decisionCode) {
+    const base = eval(baseCode);
+    const decisions = eval(decisionCode);
+    const initialState = combineDecisionsWithBase(base, decisions);
+    return simulate(initialState.world, initialState.schedule, untilMyDeath, World);
+  }
+
+  // Testing area
+
+  console.log(sample(
+    `
+      merge(
+        myself(
+          'Thomas'
+        )
+      )
+    `,
+    `
+      null
+    `
+  ));
+  
+})();</script>
+
+
+
+<!-- Style -->
+<style>
+
+/* Make the page look good */
+
+</style>
+
