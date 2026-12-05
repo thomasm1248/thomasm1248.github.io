@@ -352,6 +352,14 @@ const t = (function() {
 
   // DOM helpers
 
+  function forEachRefIn(element, callback) {
+    element.querySelectorAll('[data-ref]').forEach(element => {
+      const refName = element.dataset.ref;
+      element.removeAttribute('data-ref');
+      callback(refName, element);
+    });
+  }
+
   const createComponent = html => {
     // Returns {
     //   root: <root element>,
@@ -382,14 +390,13 @@ const t = (function() {
     const root = wrapper.content.firstChild;
 
     const refs = {};
-    root.querySelectorAll('[data-ref]').forEach(subElement => {
-      const refName = subElement.dataset.ref;
-      refs[refName] = subElement;
-      subElement.removeAttribute('data-ref');
-    });
+    forEachRefIn(root, (name, subElement) => refs[name] = subElement);
 
     return { root, refs };
   };
+
+  const initRefs = () =>
+    forEachRefIn(document, (name, element) => window[name] = element);
 
   const escapeHTML = str => {
     // Prepares text to be inserted into the DOM
@@ -483,6 +490,7 @@ const t = (function() {
     requireAsync,
     requireModulesAsync,
     createComponent,
+    initRefs,
     escapeHTML,
     repeat,
     table,
