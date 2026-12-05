@@ -1,0 +1,100 @@
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel='stylesheet' type='text/css' href='../css/page.css'>
+
+<div>
+  <p>What do you have in the bowl?</p>
+  <label>Starter</label><input data-ref='amountOfStarter' type='number' min='0'/><br>
+  <label>Water</label><input data-ref='amountOfWater' type='number' min='0'/><br>
+  <label>Flour</label><input data-ref='amountOfFlour' type='number' min='0'/><br>
+  <p>What do you want?</p>
+  <label>Loaves</label>
+  <select data-ref='numberOfLoaves'>
+    <option value='1'>1</option>
+    <option value='2' selected='selected'>2</option>
+    <option value='3'>3</option>
+    <option value='4'>4</option>
+    <option value='5'>5</option>
+    <option value='6'>6</option>
+  </select><br>
+  <label>Hydration</label>
+  <select data-ref='hydrationPercent'>
+    <option value='67'>67%</option>
+    <option value='70' selected='selected'>70%</option>
+  </select><br>
+  <pre data-ref='instructions'></pre>
+</div>
+
+<!-- Scripts -->
+<script src='../tame.js'></script>
+<script>(async () => {
+  // Load modules
+  const {
+    global,
+  } = await t.requireModulesAsync({
+    global: 'global',
+  });
+
+  t.initRefs();
+  amountOfStarter.oninput = updateOutput;
+  amountOfWater.oninput = updateOutput;
+  amountOfFlour.oninput = updateOutput;
+  numberOfLoaves.onchange = updateOutput;
+  hydrationPercent.onchange = updateOutput;
+
+  function updateOutput() {
+    try {
+      if(amountOfStarter.value === '')
+        error('How much starter did you put in the bowl?');
+      if(amountOfWater.value === '')
+        error('How much water did you put in the bowl?');
+      if(amountOfFlour.value === '')
+        error('How much flour did you put in the bowl?');
+      const starter = amountOfStarter.value * 1;
+      const flour = amountOfFlour.value * 1;
+      const water = amountOfWater.value * 1;
+      const loaves = numberOfLoaves.value * 1;
+      const hydration = hydrationPercent.value / 100;
+
+      const flourTarget = 368 * loaves;
+      const waterTarget = flourTarget * hydration;
+      const flourRemaining = Math.round(flourTarget - flour - starter / 2);
+      const waterRemaining = Math.round(waterTarget - water - starter / 2);
+      const saltNeeded = loaves;
+
+      instructions.innerHTML = `
+  Instructions:
+  - Add ${waterRemaining} g of water
+  - Stir
+  - Add ${flourRemaining} g of flour
+  - Add ${saltNeeded} tsp of salt
+  - Mix
+  - ${hydration >= .70
+    ? "Do stretch-and-folds"
+    : "Knead"}
+      `;
+    } catch {}
+  }
+
+  function error(text) {
+    instructions.innerHTML = text;
+    throw new Error('An error occured. See the instructions.');
+  }
+
+  updateOutput();
+  
+})();</script>
+
+
+
+<!-- Style -->
+<style>
+
+input, select {
+  margin: .2rem;
+}
+
+pre {
+  margin-top: 3rem;
+}
+
+</style>
